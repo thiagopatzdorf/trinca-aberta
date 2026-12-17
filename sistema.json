@@ -7,12 +7,17 @@
   "conectores": [],
   "host": "trinca.genesisinnovation.io",
   "escala_zero": false,
-  "volume_gi": 2,
+  "volume_gi": 1,
   "criado_em": "2026-12-11",
   "porta": 8080,
   "memoria_limite_mi": 1024,
   "cpu_limite_m": 2000,
   "tmp_mi": 64,
   "egresso_https": true,
-  "partida_segundos": 300
+  "partida_segundos": 300,
+  "env": {
+    "TRINCA_MODELO_URL": "https://github.com/thiagopatzdorf/trinca-aberta/releases/download/v0.1.0/trinca-aberta-nano.onnx",
+    "TRINCA_MODELO_SHA256": "006f7c498aca49a5d64178dbbf132ebba38bf805e022389c8e76dba6768487a6",
+    "TRINCA_THREADS": "2"
+  }
 }

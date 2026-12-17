@@ -138,3 +138,13 @@ def test_mcp_lista_as_mesmas_operacoes_do_openapi_e_chama(srv):
 def test_health_diz_se_o_modelo_carregou(srv):
     st, r = chamar(srv, "GET", "/health")
     assert st == 200 and r["modelo"] is True
+
+
+def test_robots_e_sitemap_existem_para_o_indice_de_produtos_da_casa(srv):
+    # o /sitemap-produtos.xml da genesisinnovation.io lê o /sitemap.xml de cada host em PRODUTOS_SUBDOMINIO;
+    # sem esta rota o host novo entraria no índice apontando para um 404
+    with urllib.request.urlopen(srv.base + "/robots.txt") as r:
+        robots = r.read().decode()
+    assert "Sitemap:" in robots and "Disallow: /imagens/" in robots
+    with urllib.request.urlopen(srv.base + "/sitemap.xml") as r:
+        assert r.headers["Content-Type"].startswith("application/xml") and b"<urlset" in r.read()

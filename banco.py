@@ -62,6 +62,13 @@ class Banco:
         self._q("insert into chaves (nome, hash, escopo, criada, conta) values (?,?,?,?,?)", (nome, _hash(chave), escopo, time.time(), conta or nome))
         return chave
 
+    def chave_registrar_hash(self, nome: str, hash_: str, escopo: str, conta: str) -> None:
+        """Chave criada fora (na máquina do cliente): aqui só entra o sha256. Repetir é no-op (a máquina reinicia)."""
+        if escopo not in ("leitura", "escrita") or len(hash_) != 64 or any(c not in "0123456789abcdef" for c in hash_):
+            raise Erro(422, "chave_hash", "hash é sha256 em hexadecimal minúsculo")
+        self._q("insert or ignore into chaves (nome, hash, escopo, criada, conta) values (?,?,?,?,?)",
+                (nome, hash_, escopo, time.time(), conta))
+
     def chave_revogar(self, nome: str) -> None:
         self._q("update chaves set revogada=? where nome=?", (time.time(), nome))
 

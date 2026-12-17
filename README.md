@@ -5,6 +5,11 @@ Detecção e medida de trincas por câmera, de código aberto: a câmera (CFTV, 
 aberto (RF-DETR-Seg, Apache 2.0, rodando em ONNX sem PyTorch) marca a trinca pixel a pixel, as regras medem
 comprimento e largura, e a série de cada câmera avisa quando a trinca cresce. API REST, MCP e página de demonstração.
 
+**No ar desde 17/12/2026:** https://trinca.genesisinnovation.io (página, `POST /api/analisar`, MCP em `/mcp`,
+OpenAPI em `/openapi.json`). Modelo nano da release v0.1.0 do espelho público `thiagopatzdorf/trinca-aberta`, conferido
+por sha256 na partida. Medido de fora no dia: 5 de 6 fotos do teste com trinca achada, ~3 s por foto com 2 núcleos.
+Pod no namespace `sistemas` com volume de 1 Gi (a cota `padrao` estava em 34/35 Gi).
+
 Espelho público do app `apps/sistemas/trinca-aberta` do monorepo da Genesis. Código e pesos sob Apache 2.0 (`LICENSE`). O modelo pronto (ONNX do nano, com a prova de paridade e as métricas) está na aba **Releases**: aponte `TRINCA_MODELO_URL` para o arquivo e `TRINCA_MODELO_SHA256` para o hash publicado lá.
 
 ## Peças
@@ -26,6 +31,22 @@ Espelho público do app `apps/sistemas/trinca-aberta` do monorepo da Genesis. C�
     python3 -m pytest -q tests                                          # 27 testes, modelo falso: não precisa do ONNX
 
 Operação nova = uma entrada em `OPS` (vira REST, MCP e OpenAPI; `test_mcp_lista_as_mesmas_operacoes_do_openapi_e_chama` cobra).
+
+## Na sua GPU da Vast, sem intermediário
+
+Muitas câmeras ou foto grande pedem GPU. A Trinca sobe numa GPU alugada na Vast **com a chave da Vast do próprio
+cliente**: ele paga a Vast direto, ao preço dela, e nós não ficamos no meio.
+
+    export VAST_API_KEY=...                       # a chave da SUA conta da Vast (não é impressa)
+    python3 app.py vast ofertas --cameras 10      # as GPUs mais baratas que servem, com US$/dia e US$/câmera/dia
+    python3 app.py vast subir --chave-saida trinca.chave [--teto-hora 0.10]
+    python3 app.py vast estado <instância>        # endereço http://ip:porta quando a porta abrir
+    python3 app.py vast apagar <instância>        # devolve a máquina; a cobrança para
+
+A máquina roda uma imagem pública da NVIDIA (`trinca/vast.py`, `IMAGEM`), baixa este código do repo público numa tag e o
+modelo da release conferido pelo sha256, e liga a GPU (`TRINCA_DISPOSITIVO=auto`; `gpu` falha se a placa não aparecer).
+A chave das câmeras nasce na máquina do cliente, num arquivo 0600; para a Vast vai só o sha256 dela (`TRINCA_CHAVE_HASH`).
+O filtro de GPU (8 GB, CUDA 12.6, porta direta, confiabilidade ≥ 0,98) fica em `FILTRO`.
 
 ## Câmera em 3 chamadas
 

@@ -72,7 +72,8 @@ class Analisador:
                 tmp.rename(caminho)
             from trinca.onnx_modelo import ModeloOnnx
 
-            self.modelo = ModeloOnnx(caminho, threads=int(os.environ.get("TRINCA_THREADS", "2")))
+            self.modelo = ModeloOnnx(caminho, threads=int(os.environ.get("TRINCA_THREADS", "2")),
+                                     dispositivo=os.environ.get("TRINCA_DISPOSITIVO", "cpu"))
         except Exception as e:  # noqa: BLE001 (o /health mostra; o serviço continua de pé para o resto)
             self.erro = str(e)[:300]
 
@@ -342,9 +343,19 @@ def fabrica(ctx: Contexto):
             caminho = u.path
             try:
                 if caminho == "/health" and metodo == "GET":
-                    return self._json(200, {"ok": True, "modelo": ctx.analisador.modelo is not None, "erro": ctx.analisador.erro})
+                    return self._json(200, {"ok": True, "modelo": ctx.analisador.modelo is not None, "erro": ctx.analisador.erro,
+                                           "dispositivo": getattr(ctx.analisador.modelo, "provedor", None)})
                 if caminho == "/" and metodo == "GET":
                     return self._env(200, PAGINA.read_bytes(), "text/html; charset=utf-8", {"Cache-Control": "public, max-age=300"})
+                if caminho in ("/robots.txt", "/sitemap.xml") and metodo == "GET":
+                    # o host entra no /sitemap-produtos.xml da genesisinnovation.io (PRODUTOS_SUBDOMINIO), que lê este sitemap
+                    base = "https://" + (self.headers.get("Host") or "trinca.genesisinnovation.io").split(",")[0].strip()
+                    if caminho == "/robots.txt":
+                        return self._env(200, f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /imagens/\nSitemap: {base}/sitemap.xml\n".encode(),
+                                         "text/plain; charset=utf-8")
+                    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                           f"<url><loc>{base}/</loc></url></urlset>\n")
+                    return self._env(200, xml.encode(), "application/xml; charset=utf-8")
                 if caminho == "/openapi.json" and metodo == "GET":
                     return self._json(200, openapi())
                 if caminho == "/mcp" and metodo == "POST":
@@ -387,6 +398,51 @@ def servidor(pasta: Path, porta: int, analisador: Analisador | None = None, host
     return s
 
 
+VAST_REF = "v0.2.0"
+MODELO_URL = "https://github.com/thiagopatzdorf/trinca-aberta/releases/download/v0.1.0/trinca-aberta-nano.onnx"
+MODELO_SHA = "006f7c498aca49a5d64178dbbf132ebba38bf805e022389c8e76dba6768487a6"
+
+
+def cmd_vast(a, vast_cls=None) -> int:
+    from trinca import vast
+
+    v = (vast_cls or vast.Vast)(os.environ.get("VAST_API_KEY", ""))
+    if a.acao == "ofertas":
+        print(json.dumps([vast.resumo(o, a.cameras) for o in v.ofertas(5, a.teto_hora)], ensure_ascii=False, indent=1))
+        return 0
+    if a.acao in ("estado", "apagar"):
+        if not a.id:
+            print("informe o id da instância", file=sys.stderr)
+            return 2
+        if a.acao == "apagar":
+            v.apagar(a.id)
+            print(json.dumps({"apagada": a.id}))
+            return 0
+        inst = v.instancia(a.id)
+        print(json.dumps({"id": a.id, "estado": inst.get("actual_status"), "endereco": vast.endereco(inst)}))
+        return 0
+    if not a.chave_saida:
+        print("use --chave-saida <arquivo>: a chave das câmeras não vai para a tela", file=sys.stderr)
+        return 2
+    oferta = a.id
+    if not oferta:
+        ofertas = v.ofertas(1, a.teto_hora)
+        if not ofertas:
+            print("nenhuma GPU dentro do filtro e do teto agora", file=sys.stderr)
+            return 1
+        oferta = ofertas[0]["id"]
+        print(json.dumps({"escolhida": vast.resumo(ofertas[0], a.cameras)}, ensure_ascii=False), flush=True)
+    import secrets
+
+    chave = "tra_" + secrets.token_urlsafe(32)
+    fd = os.open(a.chave_saida, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(chave + "\n")
+    id_ = v.criar(oferta, vast.script(a.ref, MODELO_URL, MODELO_SHA, hashlib.sha256(chave.encode()).hexdigest()))
+    print(json.dumps({"instancia": id_, "chave_em": str(a.chave_saida), "proximo": f"python3 app.py vast estado {id_}"}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     pasta = Path(os.environ.get("DATA_DIR", "./data"))
     ap = argparse.ArgumentParser(description="Trinca Aberta")
@@ -397,7 +453,16 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--escopo", default="escrita")
     c.add_argument("--saida", type=Path)
     c.add_argument("--conta", help="conta dona das câmeras (padrão: o próprio nome)")
+    v = sub.add_parser("vast", help="rodar numa GPU da Vast com a SUA chave (VAST_API_KEY)")
+    v.add_argument("acao", choices=["ofertas", "subir", "estado", "apagar"])
+    v.add_argument("id", nargs="?", type=int, help="oferta (subir, opcional) ou instância (estado, apagar)")
+    v.add_argument("--cameras", type=int, default=1)
+    v.add_argument("--teto-hora", type=float, help="não alugar acima de US$/h")
+    v.add_argument("--chave-saida", type=Path, help="subir: arquivo onde nasce a chave da Trinca (0600)")
+    v.add_argument("--ref", default=VAST_REF, help="tag do repo público a rodar")
     a = ap.parse_args(argv)
+    if a.cmd == "vast":
+        return cmd_vast(a)
     if a.cmd == "chave":
         b = Banco(pasta)
         if a.acao == "revogar":
@@ -415,6 +480,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     s = servidor(pasta, int(os.environ.get("PORT", "8080")))
+    if os.environ.get("TRINCA_CHAVE_HASH"):  # máquina subida por `app.py vast subir`: a chave das câmeras chega só como hash
+        s.ctx.banco.chave_registrar_hash("vast", os.environ["TRINCA_CHAVE_HASH"], "escrita", "vast")
     caminho = Path(os.environ.get("TRINCA_MODELO", str(pasta / "modelo.onnx")))
     threading.Thread(target=s.ctx.analisador.carregar, daemon=True,
                      args=(caminho, os.environ.get("TRINCA_MODELO_URL"), os.environ.get("TRINCA_MODELO_SHA256"))).start()

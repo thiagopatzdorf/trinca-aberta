@@ -56,14 +56,28 @@ def uniao_das_mascaras(logits: np.ndarray, mascaras: np.ndarray, altura: int, la
     return uniao, [float(notas[q]) for q in escolhidas]
 
 
+def provedores(dispositivo: str, disponiveis: list[str]) -> list[str]:
+    """`cpu` (o padrão, o do cluster) ou `auto`: GPU da NVIDIA quando o onnxruntime-gpu a enxerga, senão CPU.
+    `gpu` exige a placa: máquina alugada para GPU que caísse calada na CPU custaria o preço da GPU rodando 20x mais devagar."""
+    if dispositivo == "cpu":
+        return ["CPUExecutionProvider"]
+    if "CUDAExecutionProvider" in disponiveis:
+        return ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    if dispositivo == "gpu":
+        raise RuntimeError("TRINCA_DISPOSITIVO=gpu, mas o onnxruntime não vê a GPU (falta onnxruntime-gpu ou o driver)")
+    return ["CPUExecutionProvider"]
+
+
 class ModeloOnnx:
-    def __init__(self, caminho: str | Path, threads: int | None = None):
+    def __init__(self, caminho: str | Path, threads: int | None = None, dispositivo: str = "cpu"):
         import onnxruntime as ort
 
         opcoes = ort.SessionOptions()
         if threads:
             opcoes.intra_op_num_threads = threads
-        self.sessao = ort.InferenceSession(str(caminho), opcoes, providers=["CPUExecutionProvider"])
+        self.sessao = ort.InferenceSession(str(caminho), opcoes,
+                                           providers=provedores(dispositivo, ort.get_available_providers()))
+        self.provedor = self.sessao.get_providers()[0]
         entrada = self.sessao.get_inputs()[0]
         self.nome_entrada = entrada.name
         self.altura, self.largura = int(entrada.shape[2]), int(entrada.shape[3])
