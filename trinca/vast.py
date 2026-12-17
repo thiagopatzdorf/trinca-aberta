@@ -18,15 +18,18 @@ import urllib.error
 import urllib.request
 
 API = "https://console.vast.ai/api"
-IMAGEM = "nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04"  # Ubuntu 24.04 = Python 3.12, a versão em que o app roda
+# onnxruntime-gpu 1.32 carrega CUDA 13 + cuDNN 9 (medido em 17/12: na imagem 12.6 faltou libcublasLt.so.13 e o modelo caiu
+# calado na CPU). Ubuntu 24.04 = Python 3.12, a versão em que o app roda.
+IMAGEM = "nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04"
 REPO = "https://github.com/thiagopatzdorf/trinca-aberta"
 PORTA = 8080
 DISCO_GB = 20
-# O que a máquina precisa: 1 GPU com 8 GB (o nano usa ~1 GB, a folga é para o maior modelo), CUDA 12, porta direta
+# O que a máquina precisa: 1 GPU com 8 GB (o nano usa ~1 GB, a folga é para o maior modelo), driver com CUDA 13 e placa
+# Turing ou mais nova (o CUDA 13 deixou de lado Pascal e Volta: a GTX 1080 do 1º teste nem teria como), porta direta
 # para a câmera falar com ela e confiabilidade alta (câmera que perde a máquina perde a leitura do dia).
 FILTRO = {
     "verified": {"eq": True}, "rentable": {"eq": True}, "rented": {"eq": False}, "num_gpus": {"eq": 1},
-    "gpu_ram": {"gte": 8000}, "cuda_max_good": {"gte": 12.6}, "direct_port_count": {"gte": 1},
+    "gpu_ram": {"gte": 8000}, "cuda_max_good": {"gte": 13.0}, "compute_cap": {"gte": 750}, "direct_port_count": {"gte": 1},
     "inet_down": {"gte": 100}, "reliability2": {"gte": 0.98}, "order": [["dph_total", "asc"]], "type": "on-demand",
 }
 
@@ -61,7 +64,7 @@ def script(ref: str, modelo_url: str, modelo_sha: str, chave_hash: str) -> str:
         "/opt/venv/bin/pip install -q numpy==2.5.3 pillow==13.0.0 scikit-image==0.26.0 onnxruntime-gpu==1.32.0",
         f"git clone -q --depth 1 --branch {q(ref)} {REPO} /opt/trinca",
         "mkdir -p /data && cd /opt/trinca",
-        f"exec env DATA_DIR=/data PORT={PORTA} TRINCA_DISPOSITIVO=auto TRINCA_MODELO_URL={q(modelo_url)} "
+        f"exec env DATA_DIR=/data PORT={PORTA} TRINCA_DISPOSITIVO=gpu TRINCA_MODELO_URL={q(modelo_url)} "
         f"TRINCA_MODELO_SHA256={q(modelo_sha)} TRINCA_CHAVE_HASH={q(chave_hash)} /opt/venv/bin/python app.py",
     ])
 

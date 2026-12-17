@@ -44,9 +44,10 @@ cliente**: ele paga a Vast direto, ao preço dela, e nós não ficamos no meio.
     python3 app.py vast apagar <instância>        # devolve a máquina; a cobrança para
 
 A máquina roda uma imagem pública da NVIDIA (`trinca/vast.py`, `IMAGEM`), baixa este código do repo público numa tag e o
-modelo da release conferido pelo sha256, e liga a GPU (`TRINCA_DISPOSITIVO=auto`; `gpu` falha se a placa não aparecer).
+modelo da release conferido pelo sha256, e liga a GPU com `TRINCA_DISPOSITIVO=gpu`: se a placa não aparecer, o `/health`
+mostra o erro em vez de rodar calado na CPU pelo preço da GPU.
 A chave das câmeras nasce na máquina do cliente, num arquivo 0600; para a Vast vai só o sha256 dela (`TRINCA_CHAVE_HASH`).
-O filtro de GPU (8 GB, CUDA 12.6, porta direta, confiabilidade ≥ 0,98) fica em `FILTRO`.
+O filtro de GPU (8 GB, CUDA 13, Turing ou mais nova, porta direta, confiabilidade ≥ 0,98) fica em `FILTRO`.
 
 ## Câmera em 3 chamadas
 

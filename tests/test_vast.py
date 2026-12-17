@@ -52,12 +52,14 @@ def test_teto_por_hora_entra_no_filtro_e_ordena_pelo_mais_barato():
     q = vast.filtro(3, 0.1)
     assert q["dph_total"] == {"lte": 0.1} and q["order"] == [["dph_total", "asc"]] and q["limit"] == 3
     assert q["direct_port_count"] == {"gte": 1}  # sem porta direta a câmera não alcança a máquina
+    # onnxruntime-gpu 1.32 é CUDA 13, que não roda em Pascal: a GTX 1080 do 1º teste subiu e caiu calada na CPU
+    assert q["cuda_max_good"] == {"gte": 13.0} and q["compute_cap"] == {"gte": 750} and "13.0" in vast.IMAGEM
 
 
 def test_script_roda_codigo_publico_numa_tag_e_confere_o_modelo():
     s = vast.script("v0.2.0", "https://x/m.onnx", "a" * 64, "b" * 64)
     assert "--branch v0.2.0 https://github.com/thiagopatzdorf/trinca-aberta" in s
-    assert "TRINCA_MODELO_SHA256=" + "a" * 64 in s and "TRINCA_DISPOSITIVO=auto" in s and "onnxruntime-gpu" in s
+    assert "TRINCA_MODELO_SHA256=" + "a" * 64 in s and "TRINCA_DISPOSITIVO=gpu" in s and "onnxruntime-gpu" in s
 
 
 def test_endereco_so_existe_depois_que_a_vast_mapeia_a_porta():
