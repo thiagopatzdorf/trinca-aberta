@@ -49,6 +49,14 @@ mostra o erro em vez de rodar calado na CPU pelo preço da GPU.
 A chave das câmeras nasce na máquina do cliente, num arquivo 0600; para a Vast vai só o sha256 dela (`TRINCA_CHAVE_HASH`).
 O filtro de GPU (8 GB, CUDA 13, Turing ou mais nova, porta direta, confiabilidade ≥ 0,98) fica em `FILTRO`.
 
+Medido em 17/12/2026, com este comando e a conta da Vast da casa no papel de cliente:
+- GTX 1080 com imagem CUDA 12.6: subiu, mas caiu calada na CPU (`libcublasLt.so.13`); daí o CUDA 13, o filtro Turing+ e o `gpu`.
+- Uma RTX 3060 na Polônia travou baixando a imagem por 15 min: apagada, e a seguinte subiu. Oferta que some entre a
+  busca e o aluguel passa para a próxima.
+- RTX 3060 em Quebec, US$ 0,0556/h (US$ 1,33/dia): `running` em ~1 min, modelo na GPU (`CUDAExecutionProvider`) ~1 min
+  depois. Nas mesmas 8 fotos do teste, ida e volta de São Paulo: 0,32 a 0,34 s por foto na GPU (a 1ª, 12,9 s, aquece o
+  CUDA) contra 1,4 a 2,0 s no pod de CPU do cluster, com as mesmas detecções. Instância apagada ao fim.
+
 ## Câmera em 3 chamadas
 
     POST /api/cameras                {"nome": "Garagem, pilar 3", "mm_por_px": 0.2, "webhook": "https://..."}

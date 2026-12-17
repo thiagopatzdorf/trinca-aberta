@@ -112,3 +112,21 @@ def test_chave_que_chega_so_como_hash_autentica_e_reinicio_nao_duplica(tmp_path)
     assert b.quem(chave) == {"nome": "vast", "escopo": "escrita"}
     with pytest.raises(Erro):
         b.chave_registrar_hash("x", "nao-e-hash", "escrita", "x")
+
+
+def test_oferta_que_some_antes_do_aluguel_passa_para_a_proxima_mais_barata(tmp_path, monkeypatch):
+    erro = {"success": False, "error": "invalid_args", "msg": "error 404/3603: no_such_ask"}
+
+    class Abridor(AbridorFalso):
+        def __call__(self, req, timeout=None):
+            if req.full_url.endswith("/asks/7/"):
+                self.pedidos.append(("PUT", req.full_url, {}, None))
+                import urllib.error
+                raise urllib.error.HTTPError(req.full_url, 400, "x", {}, io.BytesIO(json.dumps(erro).encode()))
+            return super().__call__(req, timeout)
+
+    ab = Abridor({("POST", "/v0/bundles/"): {"offers": [OFERTA, dict(OFERTA, id=8)]},
+                  ("PUT", "/v0/asks/8/"): {"success": True, "new_contract": 100}})
+    a = Namespace(acao="subir", id=None, cameras=1, teto_hora=None, chave_saida=tmp_path / "c", ref="v0.2.0")
+    assert A.cmd_vast(a, vast_cls=lambda k: vast.Vast("k", abrir=ab)) == 0
+    assert [p[1].split("/api")[1] for p in ab.pedidos] == ["/v0/bundles/", "/v0/asks/7/", "/v0/asks/8/"]

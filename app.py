@@ -424,21 +424,31 @@ def cmd_vast(a, vast_cls=None) -> int:
     if not a.chave_saida:
         print("use --chave-saida <arquivo>: a chave das câmeras não vai para a tela", file=sys.stderr)
         return 2
-    oferta = a.id
-    if not oferta:
-        ofertas = v.ofertas(1, a.teto_hora)
+    if a.id:
+        ofertas = [{"id": a.id}]
+    else:
+        ofertas = v.ofertas(5, a.teto_hora)
         if not ofertas:
             print("nenhuma GPU dentro do filtro e do teto agora", file=sys.stderr)
             return 1
-        oferta = ofertas[0]["id"]
-        print(json.dumps({"escolhida": vast.resumo(ofertas[0], a.cameras)}, ensure_ascii=False), flush=True)
     import secrets
 
     chave = "tra_" + secrets.token_urlsafe(32)
     fd = os.open(a.chave_saida, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(chave + "\n")
-    id_ = v.criar(oferta, vast.script(a.ref, MODELO_URL, MODELO_SHA, hashlib.sha256(chave.encode()).hexdigest()))
+    roteiro = vast.script(a.ref, MODELO_URL, MODELO_SHA, hashlib.sha256(chave.encode()).hexdigest())
+    for o in ofertas:  # oferta da Vast some entre a busca e o aluguel (medido em 17/12): tenta a próxima mais barata
+        try:
+            id_ = v.criar(o["id"], roteiro)
+        except vast.ErroVast as e:
+            if "no_such_ask" in str(e) and o is not ofertas[-1]:
+                continue
+            print(str(e), file=sys.stderr)
+            return 1
+        if "dph_total" in o:
+            print(json.dumps({"escolhida": vast.resumo(o, a.cameras)}, ensure_ascii=False), flush=True)
+        break
     print(json.dumps({"instancia": id_, "chave_em": str(a.chave_saida), "proximo": f"python3 app.py vast estado {id_}"}))
     return 0
 
