@@ -1,0 +1,18 @@
+{
+  "nome": "trinca-aberta",
+  "tipo": "web",
+  "molde": "sistema-web",
+  "descricao": "Trinca Aberta: detecção e medida de trincas por câmera com modelo aberto (RF-DETR-Seg em ONNX), série por câmera e alerta de crescimento; API REST, MCP e página de demonstração",
+  "titular": "genesis",
+  "conectores": [],
+  "host": "trinca.genesisinnovation.io",
+  "escala_zero": false,
+  "volume_gi": 2,
+  "criado_em": "2026-12-11",
+  "porta": 8080,
+  "memoria_limite_mi": 1024,
+  "cpu_limite_m": 2000,
+  "tmp_mi": 64,
+  "egresso_https": true,
+  "partida_segundos": 300
+}

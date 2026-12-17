@@ -1,0 +1,21 @@
+{
+ "tamanho": "nano",
+ "onnx": "rfdetr-seg-nano.onnx",
+ "onnx_mb": 122.6,
+ "entrada": [
+  312,
+  312
+ ],
+ "iou_media_torch_vs_onnx": 0.9908,
+ "iou_minima": 0.5543,
+ "imagens_ate_0_95": 2,
+ "piores": [
+  "2400.rf.e2dbfc7baf8e55f3ee71cde186d199c2",
+  "1998.rf.c310ef9093282f4e2e72be168ab5f879",
+  "1960.rf.a23272eb27c0f5ab6327f98571919ad9",
+  "1974.rf.c900dacf421e72dd3b10be4d3f6e4b40",
+  "3206.rf.ec6794d42a29e7bd3f3252073c6eed71"
+ ],
+ "imagens_por_s_onnx_cpu": 1.97,
+ "cpu_threads": 4
+}

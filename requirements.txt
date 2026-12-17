@@ -1,0 +1,5 @@
+# Só o que o serviço usa para inferir: sem PyTorch (o modelo roda em ONNX). O treino tem as dependências dele em treino/rodar.sh.
+numpy==2.5.3
+pillow==13.0.0
+scikit-image==0.26.0
+onnxruntime==1.32.0

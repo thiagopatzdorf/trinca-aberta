@@ -1,0 +1,19 @@
+{
+ "tamanho": "large",
+ "epocas": 35,
+ "treino_s": 6524,
+ "teste_pixel": {
+  "imagens": 112,
+  "iou": 0.6225,
+  "f1": 0.7673,
+  "precisao": 0.7908,
+  "revocacao": 0.7452
+ },
+ "limiar": 0.5,
+ "imagens_por_s_gpu": 28.25,
+ "imagens_por_s_cpu": 1.32,
+ "cpu_threads": 4,
+ "gpu": "NVIDIA A100-PCIE-40GB",
+ "peso_mb": 142.6,
+ "rfdetr": null
+}

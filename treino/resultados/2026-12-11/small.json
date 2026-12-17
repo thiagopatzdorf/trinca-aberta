@@ -1,0 +1,19 @@
+{
+ "tamanho": "small",
+ "epocas": 40,
+ "treino_s": 3975,
+ "teste_pixel": {
+  "imagens": 112,
+  "iou": 0.6113,
+  "f1": 0.7587,
+  "precisao": 0.7824,
+  "revocacao": 0.7364
+ },
+ "limiar": 0.5,
+ "imagens_por_s_gpu": 59.57,
+ "imagens_por_s_cpu": 1.33,
+ "cpu_threads": 4,
+ "gpu": "NVIDIA A100-SXM4-40GB",
+ "peso_mb": 133.9,
+ "rfdetr": null
+}
